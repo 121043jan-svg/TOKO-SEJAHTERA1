@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toko Online + Admin</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial} body{margin:0;background:#f8fafc;color:#0f172a;padding-bottom:95px}
+.header{background:#111827;color:#fff;padding:16px;text-align:center;position:sticky;top:0;z-index:20}
+.header h1{margin:0;font-size:20px} .header p{margin:4px 0 0;opacity:.8;font-size:12px}
+.topbar{display:flex;gap:8px;padding:10px 12px} .topbar input{flex:1;padding:11px;border-radius:12px;border:1px solid #cbd5e1}
+.topbar button{padding:11px 14px;border-radius:12px;border:none;background:#111827;color:#fff;font-weight:700;cursor:pointer}
+.filter{display:flex;gap:8px;padding:0 12px;overflow:auto} .filter button{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;cursor:pointer} .filter button.active{background:#111827;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:pointer}
+.card img{width:100%;height:160px;object-fit:cover} .card-body{padding:10px} .card-body b{font-size:14px;display:block;min-height:36px}
+.price{color:#16a34a;font-weight:800;margin:4px 0} .card-body small{color:#64748b}
+.card button{width:100%;padding:9px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;margin-top:6px}
+.card button:disabled{background:#cbd5e1}
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;gap:6px;align-items:center;z-index:20}
+.cart-bar button{flex:1;padding:12px;border:none;border-radius:12px;background:#25D366;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.cart-info{cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.open{display:flex} .sheet{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}
+.sheet img.main{width:100%;height:280px;object-fit:cover;border-radius:14px}
+.thumbs{display:flex;gap:8px;margin-top:8px;overflow:auto} .thumbs img{width:70px;height:70px;object-fit:cover;border-radius:10px;border:2px solid #e2e8f0;cursor:pointer} .thumbs img.active{border-color:#111827}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #cbd5e1;margin-top:6px;font-size:14px}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;background:#111827;color:#fff;font-weight:800;cursor:pointer;margin-top:8px}
+.btn.green{background:#16a34a} .btn.red{background:#dc2626} .btn.grey{background:#e2e8f0;color:#111827}
+.item-admin{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px;display:flex;gap:10px;align-items:center}
+.item-admin img{width:60px;height:60px;object-fit:cover;border-radius:10px}
+.cart-item{border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px;display:flex;gap:10px;align-items:center}
+.cart-item img{width:60px;height:60px;object-fit:cover;border-radius:10px}
+.qty{display:flex;gap:6px;align-items:center;margin-top:6px}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.qty button.del{background:#fee2e2;border-color:#fecaca;color:#dc2626}
+.badge{background:#dcfce7;color:#15803d;font-size:11px;padding:2px 6px;border-radius:999px;font-weight:700}
+.badge.habis{background:#fee2e2;color:#dc2626} .badge.menipis{background:#fef9c3;color:#a16207}
+small{color:#64748b} .preview{display:flex;gap:8px;overflow:auto;margin-top:8px} .preview img{width:80px;height:80px;object-fit:cover;border-radius:10px}
+.upload-box{border:2px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;margin-top:6px;background:#f8fafc}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h1 id="namaTokoTampil">TOKO BAJU BARU</h1>
+<p>Klik produk untuk liat foto & keterangan - Order via WhatsApp</p>
+</div>
+
+<div class="topbar">
+<input id="cari" placeholder="Cari barang..." oninput="render()">
+<button onclick="bukaAdmin()">Admin</button>
+</div>
+<div class="filter" id="filter"></div>
+<div class="grid" id="list"></div>
+
+<div class="cart-bar">
+<div class="cart-info" onclick="bukaKeranjang()"><b id="cartInfo">Keranjang: 0 - Klik untuk edit</b><br><small id="cartTotal">Total: Rp 0</small></div>
+<button onclick="checkout()">Order via WA</button>
+</div>
+
+<div class="modal" id="modalDetail"><div class="sheet">
+<button class="btn grey" onclick="tutup('modalDetail')">X Tutup</button>
+<img class="main" id="dImg">
+<div class="thumbs" id="dThumbs"></div>
+<h2 id="dNama" style="margin:12px 0 4px"></h2>
+<div class="price" id="dHarga" style="font-size:20px"></div>
+<small id="dKat"></small><br>
+<small id="dStok" style="font-weight:700"></small>
+<p id="dDesc" style="white-space:pre-line;line-height:1.5"></p>
+<label>Jumlah (Maks sesuai stok)</label>
+<input type="number" id="dQty" value="1" min="1">
+<button class="btn green" id="btnDetailOrder" onclick="tambahDariDetail()">+ Masuk Keranjang</button>
+</div></div>
+
+<div class="modal" id="modalKeranjang"><div class="sheet">
+<h2>Keranjang Belanja - Bisa Diedit</h2>
+<div id="listKeranjang"></div>
+<div style="margin-top:12px;display:flex;justify-content:space-between"><b>Total:</b><b id="totalKeranjang" style="color:#16a34a"></b></div>
+<button class="btn green" onclick="tutup('modalKeranjang');checkout()">Lanjut Order via WA - Stok Akan Berkurang</button>
+<button class="btn red" onclick="kosongkanKeranjang()">Hapus Semua Keranjang</button>
+<button class="btn grey" onclick="tutup('modalKeranjang')">Tutup</button>
+</div></div>
+
+<div class="modal" id="modalPin"><div class="sheet">
+<h2>Login Admin</h2><p><small>PIN awal: <b>1234</b></small></p>
+<input type="password" id="pinInput" placeholder="Masukkan PIN Admin" inputmode="numeric">
+<button class="btn" onclick="cekPin()">Masuk</button>
+<button class="btn grey" onclick="tutup('modalPin')">Batal</button>
+</div></div>
+
+<div class="modal" id="modalAdmin"><div class="sheet">
+<h2>Panel Admin Toko</h2>
+<label>Nama Toko - JANGAN PAKAI EMOJI</label><input id="aNamaToko">
+<label>Nomor WA Toko (format 62)</label><input id="aWa">
+<label>PIN Admin Baru</label><input id="aPin" placeholder="Contoh: 1234">
+<button class="btn green" onclick="simpanSetting()">Simpan Setting Toko</button>
+<hr>
+<h3>Tambah / Edit Barang</h3>
+<input type="hidden" id="aId">
+<label>Nama Barang</label><input id="aNama" placeholder="Contoh: Kemeja Flanel">
+<label>Harga</label><input type="number" id="aHarga" placeholder="129000">
+<label>Kategori</label><select id="aKat"><option>Pria</option><option>Wanita</option><option>Unisex</option><option>Lainnya</option></select>
+<label>STOK BARANG (ANGKA, misal 10)</label><input type="number" id="aStok" placeholder="10" value="10" min="0">
+<label>Keterangan / Deskripsi</label><textarea id="aDesc" rows="3" placeholder="Bahan katun premium, adem, ukuran M - XL"></textarea>
+<label>Foto Barang - KLIK UPLOAD, TANPA LINK</label>
+<div class="upload-box">
+<b>📷 Klik untuk Pilih Foto dari Galeri</b><br><small>Bisa pilih banyak foto (maks 4 foto)</small>
+<input type="file" id="aUpload" accept="image/*" multiple onchange="uploadFoto(event)" style="margin-top:8px">
+</div>
+<div class="preview" id="previewFoto"></div>
+<button class="btn grey" onclick="hapusSemuaFoto()">Hapus Semua Foto</button>
+<label>Atau pakai Link (opsional)</label><textarea id="aFoto" rows="2" placeholder="https://link-foto.jpg"></textarea>
+<button class="btn" onclick="simpanBarang()">Simpan Barang</button>
+<button class="btn grey" onclick="resetFormBarang()">Batal / Form Baru</button>
+<h3>Daftar Barang + Stok</h3>
+<div id="listAdmin"></div>
+<button class="btn red" onclick="tutup('modalAdmin')">Keluar dari Admin</button>
+</div></div>
+
+<script>
+let defaultProduk = [
+{id:1, nama:"Kemeja Flanel Pria", harga:129000, kat:"Pria", stok:10, desc:"Bahan flanel premium, adem.\nUkuran: M, L, XL", foto:["https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800","https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800"]},
+{id:2, nama:"Hoodie Oversize Unisex", harga:149000, kat:"Unisex", stok:5, desc:"Hoodie tebal, cocok buat harian.", foto:["https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800"]},
+];
+let produk = JSON.parse(localStorage.getItem('tokoProduk_V4') || 'null') || defaultProduk;
+produk = produk.map(p=>({...p, stok: typeof p.stok==='number' ? p.stok : 10}));
+let setting = JSON.parse(localStorage.getItem('tokoSetting_V4') || 'null') || {nama:"TOKO BAJU BARU", wa:"6283878536792", pin:"1234"};
+let cart = {}, katAktif="Semua", detailId=null, tempFoto=[];
+function save(){ localStorage.setItem('tokoProduk_V4', JSON.stringify(produk)); localStorage.setItem('tokoSetting_V4', JSON.stringify(setting)); }
+function rp(n){ return 'Rp '+Number(n||0).toLocaleString('id-ID'); }
+function labelStok(s){ if(s<=0) return '<span class="badge habis">HABIS</span>'; if(s<=3) return '<span class="badge menipis">Sisa '+s+' - Menipis!</span>'; return '<span class="badge">Stok: '+s+'</span>'; }
+function buatPesan(){
+ let pesan = "Halo " + setting.nama + ", saya mau order:\n\n";
+ for(let id in cart){ let p = produk.find(x=>x.id==id); pesan += "- " + p.nama + " x" + cart[id] + " = " + rp(p.harga*cart[id]) + " (Sisa stok setelah order: " + (p.stok - cart[id]) + ")\n"; }
+ let total = Object.keys(cart).reduce((s,id)=> s + produk.find(x=>x.id==id).harga*cart[id],0);
+ pesan += "\nTotal: " + rp(total) + "\nNama: \nAlamat: ";
+ return pesan;
+}
+function render(){
+ document.getElementById('namaTokoTampil').innerText = setting.nama;
+ let cats=["Semua", ...new Set(produk.map(p=>p.kat))];
+ document.getElementById('filter').innerHTML = cats.map(c=>`<button onclick="setKat('${c}')" class="${c===katAktif?'active':''}">${c}</button>`).join('');
+ let q=(document.getElementById('cari').value||'').toLowerCase();
+ let list = produk.filter(p=> (katAktif==="Semua"||p.kat===katAktif) && p.nama.toLowerCase().includes(q));
+ document.getElementById('list').innerHTML = list.map(p=>`
+  <div class="card" onclick="bukaDetail(${p.id})">
+   <img src="${p.foto[0]}" style="${p.stok<=0?'filter:grayscale(1)':''}"><div class="card-body"><b>${p.nama}</b><small>${p.kat} - ${labelStok(p.stok)}</small><div class="price">${rp(p.harga)}</div><button onclick="event.stopPropagation();tambah(${p.id},1)" ${p.stok<=0?'disabled':''}>${p.stok<=0?'HABIS':'+ Keranjang'}</button></div>
+  </div>`).join('') || '<p style="padding:12px">Belum ada produk.</p>';
+ updateCart(); renderAdminList();
+}
+function setKat(c){ katAktif=c; render(); }
+function bukaDetail(id){
+ let p=produk.find(x=>x.id==id); detailId=id;
+ document.getElementById('dImg').src=p.foto[0];
+ document.getElementById('dThumbs').innerHTML=p.foto.map((f,i)=>`<img src="${f}" class="${i===0?'active':''}" onclick="gantiFoto(this,'${f}')">`).join('');
+ document.getElementById('dNama').innerText=p.nama;
+ document.getElementById('dHarga').innerText=rp(p.harga);
+ document.getElementById('dKat').innerText=p.kat;
+ document.getElementById('dStok').innerHTML='Stok tersedia: '+p.stok;
+ document.getElementById('dDesc').innerText=p.desc||'-';
+ document.getElementById('dQty').value=1;
+ document.getElementById('dQty').max=p.stok;
+ let btn=document.getElementById('btnDetailOrder');
+ btn.disabled = p.stok<=0; btn.innerText = p.stok<=0 ? 'STOK HABIS' : '+ Masuk Keranjang';
+ document.getElementById('modalDetail').classList.add('open');
+}
+function gantiFoto(el,src){ document.getElementById('dImg').src=src; document.querySelectorAll('.thumbs img').forEach(i=>i.classList.remove('active')); el.classList.add('active'); }
+function tambah(id,qty){
+ let p=produk.find(x=>x.id==id);
+ let sudah=cart[id]||0;
+ if(p.stok<=0) return alert('Stok barang ini habis!');
+ if(sudah+qty > p.stok) return alert('Stok tidak cukup! Sisa stok: '+p.stok+', di keranjang sudah: '+sudah);
+ cart[id]=sudah+qty; updateCart();
+}
+function tambahDariDetail(){
+ let q=parseInt(document.getElementById('dQty').value)||1;
+ let p=produk.find(x=>x.id==detailId);
+ let sudah=cart[detailId]||0;
+ if(q+sudah > p.stok) return alert('Stok tidak cukup! Sisa stok: '+p.stok);
+ tambah(detailId,q); tutup('modalDetail'); alert('Masuk keranjang!');
+}
+function updateCart(){
+ let totalItem=0,total=0; for(let id in cart){ let p=produk.find(x=>x.id==id); if(!p) continue; totalItem+=cart[id]; total+=p.harga*cart[id]; }
+ document.getElementById('cartInfo').innerText='Keranjang: '+totalItem+' item - Klik untuk edit';
+ document.getElementById('cartTotal').innerText='Total: '+rp(total);
+}
+function bukaKeranjang(){
+ let html=''; let total=0;
+ for(let id in cart){
+   let p=produk.find(x=>x.id==id); if(!p) continue;
+   let sub=p.harga*cart[id]; total+=sub;
+   html+=`<div class="cart-item"><img src="${p.foto[0]}"><div style="flex:1"><b>${p.nama}</b><br><small>${rp(p.harga)} x ${cart[id]} = <b>${rp(sub)}</b> | Stok: ${p.stok}</small><div class="qty"><button onclick="kurangi(${id})">-</button><b>${cart[id]}</b><button onclick="tambahLangsung(${id})">+</button><button class="del" onclick="hapusSatu(${id})">Hapus</button></div></div></div>`;
+ }
+ if(!html) html='<p>Keranjang masih kosong.</p>';
+ document.getElementById('listKeranjang').innerHTML=html;
+ document.getElementById('totalKeranjang').innerText=rp(total);
+ document.getElementById('modalKeranjang').classList.add('open');
+}
+function kurangi(id){ cart[id]--; if(cart[id]<=0) delete cart[id]; updateCart(); bukaKeranjang(); }
+function tambahLangsung(id){
+ let p=produk.find(x=>x.id==id);
+ if(cart[id]+1 > p.stok) return alert('Stok mentok! Sisa stok: '+p.stok);
+ cart[id]++; updateCart(); bukaKeranjang();
+}
+function hapusSatu(id){ if(!confirm('Hapus barang ini dari keranjang?')) return; delete cart[id]; updateCart(); bukaKeranjang(); }
+function kosongkanKeranjang(){ if(!confirm('Hapus semua isi keranjang?')) return; cart={}; updateCart(); bukaKeranjang(); }
+function checkout(){
+ if(Object.keys(cart).length===0) return alert('Keranjang masih kosong');
+ if(!confirm('Order ini akan mengurangi stok. Lanjut ke WhatsApp?')) return;
+ for(let id in cart){
+   let p=produk.find(x=>x.id==id);
+   p.stok = Math.max(0, p.stok - cart[id]);
+ }
+ let pesan = buatPesanUntukWA();
+ save(); render();
+ let url = "https://wa.me/" + setting.wa + "?text=" + encodeURIComponent(pesan);
+ cart={}; updateCart();
+ window.location.href = url;
+}
+function buatPesanUntukWA(){
+ let pesan = "Halo " + setting.nama + ", saya mau order:\n\n";
+ for(let id in cart){ let p = produk.find(x=>x.id==id); pesan += "- " + p.nama + " x" + cart[id] + " = " + rp(p.harga*cart[id]) + "\n"; }
+ let total = Object.keys(cart).reduce((s,id)=> s + produk.find(x=>x.id==id).harga*cart[id],0);
+ pesan += "\nTotal: " + rp(total) + "\nNama: \nAlamat: ";
+ return pesan;
+}
+function tutup(id){ document.getElementById(id).classList.remove('open'); }
+function bukaAdmin(){ document.getElementById('modalPin').classList.add('open'); }
+function cekPin(){ if(document.getElementById('pinInput').value===setting.pin){ tutup('modalPin'); document.getElementById('modalAdmin').classList.add('open'); document.getElementById('aNamaToko').value=setting.nama; document.getElementById('aWa').value=setting.wa; } else alert('PIN salah!'); }
+function simpanSetting(){
+ setting.nama=document.getElementById('aNamaToko').value||setting.nama;
+ setting.wa=document.getElementById('aWa').value||setting.wa;
+ let pinBaru=document.getElementById('aPin').value.trim(); if(pinBaru) setting.pin=pinBaru;
+ save(); render(); alert('Setting tersimpan!');
+}
+function tampilkanPreview(){
+ document.getElementById('previewFoto').innerHTML = tempFoto.map((f,i)=>`<div style="position:relative"><img src="${f}"><button onclick="hapusFoto(${i})" style="position:absolute;top:2px;right:2px;background:red;color:#fff;border:none;border-radius:50%;width:22px;height:22px">x</button></div>`).join('');
+}
+function uploadFoto(e){
+ let files = Array.from(e.target.files);
+ if(tempFoto.length + files.length > 4) return alert('Maksimal 4 foto per barang');
+ files.forEach(file=>{
+   let reader = new FileReader();
+   reader.onload = function(ev){
+     let img = new Image();
+     img.onload = function(){
+       let canvas = document.createElement('canvas');
+       let max = 800; let w = img.width, h = img.height;
+       if(w > max){ h = h * max / w; w = max; }
+       canvas.width=w; canvas.height=h;
+       canvas.getContext('2d').drawImage(img,0,0,w,h);
+       tempFoto.push(canvas.toDataURL('image/jpeg',0.7));
+       tampilkanPreview();
+     };
+     img.src = ev.target.result;
+   };
+   reader.readAsDataURL(file);
+ });
+}
+function hapusFoto(i){ tempFoto.splice(i,1); tampilkanPreview(); }
+function hapusSemuaFoto(){ tempFoto=[]; tampilkanPreview(); document.getElementById('aFoto').value=''; }
+function resetFormBarang(){ document.getElementById('aId').value=''; document.getElementById('aNama').value=''; document.getElementById('aHarga').value=''; document.getElementById('aStok').value='10'; document.getElementById('aDesc').value=''; document.getElementById('aFoto').value=''; tempFoto=[]; tampilkanPreview(); document.getElementById('aUpload').value=''; }
+function simpanBarang(){
+ let id=document.getElementById('aId').value;
+ let nama=document.getElementById('aNama').value.trim(); let harga=parseInt(document.getElementById('aHarga').value)||0; let stok=parseInt(document.getElementById('aStok').value);
+ if(isNaN(stok)) stok=0;
+ let fotoLink=document.getElementById('aFoto').value.split('\n').map(s=>s.trim()).filter(s=>s);
+ let foto = tempFoto.length>0 ? [...tempFoto] : fotoLink;
+ if(tempFoto.length>0 && fotoLink.length>0) foto = [...tempFoto, ...fotoLink];
+ if(!nama||!harga||foto.length===0) return alert('Isi Nama, Harga, Stok, dan pilih Foto dulu!');
+ let data={nama, harga, stok, kat:document.getElementById('aKat').value, desc:document.getElementById('aDesc').value, foto};
+ try{
+   if(id){ let i=produk.findIndex(x=>x.id==id); produk[i]={...produk[i], ...data}; } else { data.id=Date.now(); produk.unshift(data); }
+   save(); render(); resetFormBarang(); alert('Barang tersimpan! Stok: '+stok);
+ }catch(err){ alert('Foto terlalu besar. Coba pakai 1-2 foto saja.'); }
+}
+function editBarang(id){
+ let p=produk.find(x=>x.id==id);
+ document.getElementById('aId').value=p.id; document.getElementById('aNama').value=p.nama; document.getElementById('aHarga').value=p.harga; document.getElementById('aStok').value=p.stok; document.getElementById('aKat').value=p.kat; document.getElementById('aDesc').value=p.desc;
+ tempFoto = [...p.foto];
+ document.getElementById('aFoto').value='';
+ tampilkanPreview();
+ alert('Barang dimuat. Stok sekarang: '+p.stok+'. Ubah angkanya kalau mau tambah stok, lalu Simpan.');
+}
+function hapusBarang(id){ if(!confirm('Hapus barang ini?')) return; produk=produk.filter(x=>x.id!=id); save(); render(); }
+function renderAdminList(){
+ document.getElementById('listAdmin').innerHTML = produk.map(p=>`<div class="item-admin"><img src="${p.foto[0]}"><div style="flex:1"><b>${p.nama}</b><br><small>${rp(p.harga)} - Stok: <b>${p.stok}</b> - ${p.foto.length} foto</small></div><button onclick="editBarang(${p.id})">Edit / Tambah Stok</button> <button onclick="hapusBarang(${p.id})" style="color:red">Hapus</button></div>`).join('');
+}
+render();
+</script>
+</body>
+</html>
